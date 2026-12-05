@@ -15,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const TMP = path.join(ROOT, '.tmp-e2e');
 const DOWNLOADS = path.join(TMP, 'downloads');
-const BASE = 'http://127.0.0.1:5173';
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173';
 
 const CHROME_CANDIDATES = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -105,7 +105,13 @@ async function main() {
   const browser = await puppeteer.launch({
     executablePath,
     headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    args: [
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      // 直连公网，避免本地代理拦截非 localhost 的地址
+      '--proxy-server=direct://',
+      '--proxy-bypass-list=*',
+    ],
     defaultViewport: { width: 1280, height: 820, deviceScaleFactor: 1 },
   });
 

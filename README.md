@@ -69,11 +69,28 @@ tests/
 
 ## 部署
 
-静态站点，Nginx 直接托管目录即可。构建产物不存在，不需要任何 CI 构建步骤。
+**线上地址：http://101.43.93.64/**
 
-```nginx
-location / {
-    root /var/www/image-toolkit;
-    try_files $uri $uri/ /index.html;
-}
+静态站点，Nginx 直接托管目录，没有任何构建步骤。
+
+| 项 | 值 |
+|---|---|
+| 服务器 | `101.43.93.64`（腾讯云轻量 · Ubuntu 26.04） |
+| 登录 | `ubuntu@101.43.93.64`，密钥 `~/.ssh/dev_server_ed25519` |
+| 站点目录 | `/var/www/image-toolkit` |
+| Nginx 配置 | `/etc/nginx/sites-available/image-toolkit` |
+| 仓库 | https://github.com/gcq2026/image-toolkit |
+
+更新线上版本：
+
+```bash
+./deploy.sh
 ```
+
+等价于在服务器上 `git pull` + `systemctl reload nginx`。日志在 `/var/log/nginx/image-toolkit.*.log`。
+
+### 后续要做的
+
+- **域名**：现在只能用 IP 访问。绑定域名后改 `server_name`，再用 certbot 签 HTTPS
+- **HTTPS**：IP 无法签发证书，必须等域名
+
