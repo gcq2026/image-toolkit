@@ -17,7 +17,9 @@ ssh -i "$SSH_KEY" -o BatchMode=yes "$SSH_HOST" "
   cd ${SITE_DIR}
   sudo git fetch --depth 1 origin main --quiet
   sudo git reset --hard origin/main --quiet
-  sudo chown -R www-data:www-data ${SITE_DIR}
+  # 仓库属主保持 root，靠权限位让 nginx 可读。
+  # 若 chown 成 www-data，git 会因 dubious ownership 拒绝操作。
+  sudo chmod -R a+rX ${SITE_DIR}
   sudo systemctl reload nginx
   echo \"→ 已更新到 \$(sudo git rev-parse --short HEAD) \$(sudo git log -1 --pretty=%s)\"
 "
