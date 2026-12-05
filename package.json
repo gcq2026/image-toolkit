@@ -6,6 +6,10 @@
   "description": "纯本地图片工具集：按平台规格裁剪、压缩到指定体积",
   "scripts": {
     "start": "python -m http.server 5173",
-    "test": "node tests/geometry.test.mjs"
+    "test": "node tests/geometry.test.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.0.0"
   }
 }

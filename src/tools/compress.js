@@ -15,13 +15,14 @@ import {
   canvasToBlob,
   clamp,
   debounce,
-  downloadBlob,
   formatBytes,
+  isHeic,
   isTouchDevice,
   parseKB,
   timestampName,
 } from '../core/utils.js';
 import { createZip } from '../core/zip.js';
+import { isIOS, saveImages } from '../ui/save.js';
 import { toast } from '../ui/toast.js';
 
 const MIME = { jpeg: 'image/jpeg', webp: 'image/webp', png: 'image/png' };
@@ -464,6 +465,10 @@ export function createCompressTool() {
     const list = Array.from(files || []);
     if (!list.length) return;
 
+    if (list.some((f) => isHeic(f))) {
+      toast('正在转换 HEIC 照片，首次需要加载解码组件，请稍等…', 6000);
+    }
+
     const added = [];
     for (const file of list) {
       const item = createItem(file);
@@ -574,8 +579,25 @@ export function createCompressTool() {
 
     try {
       if (targets.length === 1) {
-        downloadBlob(targets[0].result.blob, timestampName('compress', ext));
-        toast(`已导出 ${formatBytes(targets[0].result.blob.size)}`);
+        const blob = targets[0].result.blob;
+        const how = saveImages([{ blob, name: timestampName('compress', ext) }]);
+        toast(
+          how === 'sheet'
+            ? `长按图片，选择「存储到照片」（${formatBytes(blob.size)}）`
+            : `已导出 ${formatBytes(blob.size)}`
+        );
+        return;
+      }
+
+      if (isIOS()) {
+        // iOS：zip 存进「文件」对普通用户没意义，直接给图让他长按进相册
+        saveImages(
+          targets.map((t, i) => ({
+            blob: t.result.blob,
+            name: `${baseName(t.name, `image-${i + 1}`)}.${ext}`,
+          }))
+        );
+        toast(`共 ${targets.length} 张，逐张长按保存`);
         return;
       }
 
@@ -585,7 +607,7 @@ export function createCompressTool() {
         await tick();
       }
       const blob = await zip.build();
-      downloadBlob(blob, timestampName(`compress-${targets.length}张`, 'zip'));
+      saveImages([{ blob, name: timestampName(`compress-${targets.length}张`, 'zip') }]);
       toast(`已打包 ${targets.length} 张`);
     } catch (err) {
       toast(err.message || '导出失败');

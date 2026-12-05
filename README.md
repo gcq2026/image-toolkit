@@ -12,6 +12,10 @@
 
 **批量**：一次选多张，逐张调整，一键打包下载。多张时导出为 zip——连续触发多个下载会被浏览器拦截，Safari 更是只给第一个。
 
+**HEIC 直读**：iPhone 默认拍 HEIC，Chrome / Edge / Firefox 全都解不了。遇到 HEIC 文件时按需拉取 libheif（wasm，2MB），在浏览器内转成 JPEG 再进后续流程。平时不加载，普通用户感知不到。
+
+**iOS 保存引导**：iOS Safari 里 `<a download>` 对图片无效，只会打开一个预览页，用户以为没保存成功。所以在 iOS 上不走下载，直接把成品摊开，提示「长按图片，选择存储到照片」；多张时提供翻页，逐张长按即可，也不打 zip（用户要的是相册里的图，不是压缩包）。
+
 ## 本地运行
 
 必须通过 HTTP 打开，直接双击 `index.html` 会因 ES Module 的跨域限制而白屏。
@@ -51,7 +55,13 @@ src/core/             共享内核，与具体工具无关
   renderer.js         变换绘制、导出渲染
   batch.js            批量项目模型与内存控制
   zip.js              零依赖 ZIP 打包（store 模式）
-src/ui/toast.js
+  heic.js             HEIC 解码（按需加载 libheif）
+src/vendor/
+  libheif.js          libheif 的 wasm bundle（2MB，内嵌 wasm，ESM）
+src/ui/
+  toast.js            提示条
+  save-sheet.js       iOS 长按保存面板
+  save.js             保存出口：桌面走下载，iOS 走保存面板
 src/tools/            每个工具一个文件，导出 createXxxTool()
   crop.js
   compress.js
@@ -71,6 +81,10 @@ tests/
 **批量时只保留缩略图和原始 Blob。** 9 张 12MP 手机照片如果全部解码常驻，光像素就要 430MB，手机浏览器必崩。所以每张图只永久保留 420px 缩略图（约 30KB），编辑时才临时解码 1600px 画布，导出时逐张解码 → 渲染 → 释放，峰值永远只有一张原图。
 
 **批量导出打 zip，不是连续触发下载。** 连续触发多个 `<a download>` 时 Chrome 会弹「是否允许下载多个文件」，Safari 只给第一个。自己写 ZIP（store 模式，不压缩）比引一个库更可控，JPG/PNG 本身已是压缩格式，再 deflate 没收益。
+
+**iOS 上不打 zip。** zip 在 iOS 只会存进「文件」App，而用户想要的是相册里的图。所以 iOS 直接给逐张的大图 + 长按提示，反而少一步。
+
+**HEIC 解码库按需加载。** 2MB 的解码库只有真的遇到 HEIC 才拉，加载失败会重置 promise 允许重试。注意 `libheif.js` 导出的 `default` 是**工厂函数**，调用后才拿到含 `HeifDecoder` 的 Module——直接当模块用会得到一堆 `undefined`。
 
 ## 加一个新工具
 

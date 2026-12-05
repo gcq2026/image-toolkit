@@ -31,11 +31,12 @@ import { drawImageInFrame } from '../core/renderer.js';
 import {
   canvasToBlob,
   clamp,
-  downloadBlob,
+  isHeic,
   isTouchDevice,
   timestampName,
 } from '../core/utils.js';
 import { createZip } from '../core/zip.js';
+import { isIOS, saveImages } from '../ui/save.js';
 import { toast } from '../ui/toast.js';
 
 const RATIOS = [
@@ -367,6 +368,11 @@ export function createCropTool() {
   async function addFiles(files) {
     const list = Array.from(files || []);
     if (!list.length) return;
+
+    // HEIC 要先拉 2MB 解码组件，先说一声，别让用户以为卡住了
+    if (list.some((f) => isHeic(f))) {
+      toast('正在转换 HEIC 照片，首次需要加载解码组件，请稍等…', 6000);
+    }
 
     const added = [];
     for (const file of list) {
@@ -701,8 +707,22 @@ export function createCropTool() {
       if (targets.length === 1) {
         view.download.textContent = '正在生成…';
         const { blob } = await encodeItem(targets[0]);
-        downloadBlob(blob, timestampName('crop', ext));
-        toast('已导出');
+        const how = saveImages([{ blob, name: timestampName('crop', ext) }]);
+        toast(how === 'sheet' ? '长按图片，选择「存储到照片」' : '已导出');
+      } else if (isIOS()) {
+        // iOS：逐张长按保存比 zip 实用得多，用户要的是相册里的图，不是压缩包
+        const files = [];
+        for (let i = 0; i < targets.length; i += 1) {
+          view.download.textContent = `处理中 ${i + 1} / ${targets.length}`;
+          const { blob } = await encodeItem(targets[i]);
+          files.push({
+            blob,
+            name: `${baseName(targets[i].name, `image-${i + 1}`)}.${ext}`,
+          });
+          await tick();
+        }
+        saveImages(files);
+        toast(`共 ${files.length} 张，逐张长按保存`);
       } else {
         // 多张打成一个 zip，避免浏览器拦截连续下载
         const zip = createZip();
@@ -714,7 +734,7 @@ export function createCropTool() {
         }
         view.download.textContent = '正在打包…';
         const zipBlob = await zip.build();
-        downloadBlob(zipBlob, timestampName(`crop-${targets.length}张`, 'zip'));
+        saveImages([{ blob: zipBlob, name: timestampName(`crop-${targets.length}张`, 'zip') }]);
         toast(`已打包 ${targets.length} 张`);
       }
     } catch (err) {

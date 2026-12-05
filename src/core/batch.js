@@ -10,6 +10,7 @@
  *   - 导出时逐张解码 → 渲染 → 生成 Blob → 释放，峰值永远只有一张原图
  */
 
+import { convertHeic } from './heic.js';
 import { loadImage } from './image-source.js';
 import { renderCrop, renderResized } from './renderer.js';
 import { imageSize, isHeic } from './utils.js';
@@ -44,10 +45,16 @@ export function createItem(file) {
 
 /**
  * 解码并填充尺寸与缩略图。解码产生的 Image 在此函数返回后即可被回收。
+ *
+ * HEIC 会先转成 JPEG 再走正常流程，这样下游完全不用感知格式差异。
+ * 注意 item.size 始终保留原始文件大小——用户看到的「原图 4.2MB」应该是
+ * 他上传的那个文件，不是我们转码后的中间产物。
  */
 export async function prepareItem(item) {
   if (isHeic(item.file)) {
-    throw new Error('HEIC 格式暂不支持');
+    item.file = await convertHeic(item.file);
+    item.name = item.file.name;
+    item.convertedFromHeic = true;
   }
 
   const img = await loadImage(item.file);

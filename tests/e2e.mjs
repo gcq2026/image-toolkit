@@ -403,6 +403,192 @@ async function main() {
   });
   check('移动端缩略图条可见', thumbsVisible);
 
+  /* ---------- iOS 保存路径 ---------- */
+
+  console.log('\niOS 保存面板');
+  await page.setUserAgent(
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+  );
+  await page.goto(`${BASE}/#/crop`, { waitUntil: 'networkidle0' });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-drop]');
+
+  const beforeSingle = fs.readdirSync(DOWNLOADS).length;
+
+  const chooser5 = page.waitForFileChooser();
+  await page.click('[data-drop]');
+  (await chooser5).accept([imgA]);
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-thumbs] .thumb .ph').length === 0,
+    { timeout: 30000 }
+  );
+
+  await page.click('[data-download]');
+  await page.waitForSelector('.save-sheet', { timeout: 30000 });
+  check('iOS 单张弹出保存面板', true);
+
+  const sheetSingle = await page.evaluate(() => {
+    const el = document.querySelector('.save-sheet');
+    const img = el.querySelector('.save-sheet-body img');
+    const cs = getComputedStyle(el);
+    return {
+      fixed: cs.position,
+      bg: cs.backgroundColor,
+      src: img.getAttribute('src') || '',
+      naturalW: img.naturalWidth,
+      count: el.querySelector('.save-sheet-count').textContent.trim(),
+      footHidden: el.querySelector('.save-sheet-foot').style.display === 'none',
+      tip: el.querySelector('.save-sheet-head b').textContent.trim(),
+    };
+  });
+
+  check('保存面板是全屏浮层', sheetSingle.fixed === 'fixed', sheetSingle.fixed);
+  check('保存面板是深色底', /rgb\(17,\s*19,\s*24\)/.test(sheetSingle.bg), sheetSingle.bg);
+  check('面板里是刚生成的图', sheetSingle.src.startsWith('blob:'), sheetSingle.src.slice(0, 20));
+  check('图片已成功解码', sheetSingle.naturalW > 0, `naturalWidth ${sheetSingle.naturalW}`);
+  check('提示文案是长按保存', sheetSingle.tip.includes('长按'), sheetSingle.tip);
+  check('单张时不显示翻页条', sheetSingle.footHidden);
+
+  // iOS 上不应该产生下载文件，否则说明还走了 <a download>
+  await new Promise((r) => setTimeout(r, 1200));
+  check(
+    'iOS 上不再触发下载',
+    fs.readdirSync(DOWNLOADS).length === beforeSingle,
+    `多了 ${fs.readdirSync(DOWNLOADS).length - beforeSingle} 个文件`
+  );
+
+  await page.screenshot({ path: path.join(TMP, 'ios-save-single.png') });
+
+  await page.click('.save-sheet-close');
+  await new Promise((r) => setTimeout(r, 300));
+  const sheetGone = await page.evaluate(() => !document.querySelector('.save-sheet'));
+  check('关闭后浮层被移除', sheetGone);
+
+  const scrollRestored = await page.evaluate(() => document.body.style.overflow === '');
+  check('关闭后恢复页面滚动', scrollRestored);
+
+  /* 多张：iOS 应该逐张给图，而不是打 zip */
+
+  await page.goto(`${BASE}/#/crop`, { waitUntil: 'networkidle0' });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-drop]');
+
+  const chooser6 = page.waitForFileChooser();
+  await page.click('[data-drop]');
+  (await chooser6).accept([imgA, imgB, imgC]);
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-thumbs] .thumb .ph').length === 0,
+    { timeout: 30000 }
+  );
+
+  await page.click('[data-download]');
+  await page.waitForSelector('.save-sheet', { timeout: 40000 });
+
+  const multi = await page.evaluate(() => {
+    const el = document.querySelector('.save-sheet');
+    return {
+      count: el.querySelector('.save-sheet-count').textContent.trim(),
+      footVisible: el.querySelector('.save-sheet-foot').style.display !== 'none',
+      prevDisabled: el.querySelector('[data-prev]').disabled,
+      nextDisabled: el.querySelector('[data-next]').disabled,
+    };
+  });
+  check('多张时显示「1 / 3」', multi.count === '1 / 3', multi.count);
+  check('多张时出现翻页条', multi.footVisible);
+  check('第一张时「上一张」禁用', multi.prevDisabled);
+  check('第一张时「下一张」可用', !multi.nextDisabled);
+
+  await page.click('[data-next]');
+  await new Promise((r) => setTimeout(r, 250));
+  const afterNext = await page.evaluate(() => ({
+    count: document.querySelector('.save-sheet-count').textContent.trim(),
+    src: document.querySelector('.save-sheet-body img').getAttribute('src'),
+  }));
+  check('翻到第二张', afterNext.count === '2 / 3', afterNext.count);
+
+  // 每张的 blob URL 必须不同，否则翻页是假的
+  const distinct = await page.evaluate(() => {
+    const el = document.querySelector('.save-sheet');
+    const img = el.querySelector('.save-sheet-body img');
+    const prev = el.querySelector('[data-prev]');
+    const next = el.querySelector('[data-next]');
+    while (!prev.disabled) prev.click(); // 先退回第一张
+    const urls = new Set([img.getAttribute('src')]);
+    while (!next.disabled) {
+      next.click();
+      urls.add(img.getAttribute('src'));
+    }
+    return urls.size;
+  });
+  check('三张各是不同的图', distinct === 3, `去重后 ${distinct} 个`);
+
+  check(
+    'iOS 批量也不产生 zip 下载',
+    fs.readdirSync(DOWNLOADS).length === beforeSingle,
+    `多了 ${fs.readdirSync(DOWNLOADS).length - beforeSingle} 个文件`
+  );
+
+  await page.screenshot({ path: path.join(TMP, 'ios-save-multi.png') });
+  await page.click('.save-sheet-close');
+
+  /* ---------- HEIC 解码 ---------- */
+
+  console.log('\nHEIC 解码');
+  const heic = await page.evaluate(async () => {
+    const mod = await import('/src/core/heic.js');
+    const utils = await import('/src/core/utils.js');
+
+    let apiReady = false;
+    let apiError = '';
+    try {
+      const lib = await import('/src/vendor/libheif.js');
+      const inst = lib.default();
+      if (inst.ready && typeof inst.ready.then === 'function') await inst.ready;
+      else if (!inst.calledRun) {
+        await new Promise((r) => {
+          inst.onRuntimeInitialized = r;
+        });
+      }
+      apiReady = typeof inst.HeifDecoder === 'function';
+    } catch (e) {
+      apiError = e.message;
+    }
+
+    // 坏文件必须给出人话，而不是把 libheif 的原始报错抛给用户
+    let badMsg = '';
+    try {
+      const bad = new File([new Uint8Array([0, 1, 2, 3, 4, 5])], 'broken.heic', {
+        type: 'image/heic',
+      });
+      await mod.convertHeic(bad);
+    } catch (e) {
+      badMsg = e.message || String(e);
+    }
+
+    return {
+      apiReady,
+      apiError,
+      badMsg,
+      detect: [
+        utils.isHeic({ name: 'IMG_0001.HEIC', type: '' }),
+        utils.isHeic({ name: 'photo.heif', type: '' }),
+        utils.isHeic({ name: 'a.jpg', type: 'image/jpeg' }),
+      ],
+    };
+  });
+
+  check('libheif 加载并暴露 HeifDecoder', heic.apiReady, heic.apiError);
+  check(
+    '扩展名识别 HEIC / HEIF 且不误判 JPEG',
+    heic.detect[0] === true && heic.detect[1] === true && heic.detect[2] === false,
+    JSON.stringify(heic.detect)
+  );
+  check(
+    '坏 HEIC 给出中文提示',
+    heic.badMsg.includes('HEIC') && !/memory access|abort/i.test(heic.badMsg),
+    heic.badMsg
+  );
+
   /* ---------- 汇总 ---------- */
 
   check('运行期间无 JS 报错', errors.length === 0, errors.slice(0, 3).join(' | '));
