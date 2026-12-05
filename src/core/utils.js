@@ -91,7 +91,11 @@ export function parseKB(text) {
 /**
  * 是否为触摸优先设备。
  * 手机上写「把图片拖到这里」是无效引导——那里根本没有拖拽这回事。
+ *
+ * 只用 pointer: coarse，不要用 maxTouchPoints。
+ * 带触摸屏的笔记本 maxTouchPoints 通常 > 0，但主输入仍是鼠标，
+ * 用它判断会把桌面用户误认成手机，给出错误的操作提示。
  */
 export function isTouchDevice() {
-  return window.matchMedia('(hover: none)').matches || navigator.maxTouchPoints > 0;
+  return window.matchMedia('(pointer: coarse)').matches;
 }
