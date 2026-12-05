@@ -119,6 +119,117 @@ body{
   padding:16px 22px 20px;
 }
 
+/* ---------------- 编辑区（画布 + 缩略图条） ---------------- */
+
+.editor{
+  flex:1;
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.thumbs{
+  flex:none;
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:2px;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.thumbs[hidden]{display:none;}
+.thumbs::-webkit-scrollbar{height:4px;}
+.thumbs::-webkit-scrollbar-thumb{background:#d5d8e0;border-radius:2px;}
+
+.thumb{
+  position:relative;
+  flex:none;
+  width:58px;
+  height:58px;
+  padding:0;
+  border-radius:10px;
+  border:2px solid transparent;
+  background:#e9ecf1;
+  cursor:pointer;
+  overflow:hidden;
+  transition:border-color .15s;
+}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.thumb:hover{border-color:var(--line-strong);}
+.thumb.on{border-color:var(--brand);}
+.thumb.err{border-color:#e8b4b4;}
+
+.thumb .ph{
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  font-size:16px;
+  color:var(--faint);
+}
+
+.thumb i{
+  position:absolute;
+  left:3px;
+  bottom:2px;
+  font-size:9px;
+  font-style:normal;
+  line-height:1.5;
+  padding:0 3px;
+  border-radius:4px;
+  color:#fff;
+  background:rgba(16,20,32,.6);
+}
+
+/* 压缩模块在缩略图上标体积 */
+.thumb s{
+  position:absolute;
+  right:2px;
+  bottom:2px;
+  font-size:8.5px;
+  text-decoration:none;
+  line-height:1.5;
+  padding:0 3px;
+  border-radius:4px;
+  color:#fff;
+  background:rgba(16,20,32,.6);
+}
+
+.thumb b{
+  position:absolute;
+  right:-2px;
+  top:-2px;
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  background:#1a1c21;
+  color:#fff;
+  font-size:11px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+}
+.thumb b:hover{background:var(--brand);}
+
+.thumb-add{
+  flex:none;
+  width:58px;
+  height:58px;
+  border-radius:10px;
+  border:1.5px dashed var(--line-strong);
+  background:#fff;
+  color:var(--faint);
+  font-size:20px;
+  line-height:1;
+  cursor:pointer;
+  transition:.15s;
+  font-family:inherit;
+}
+.thumb-add:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);}
+
 /* ---------------- 画布舞台 ---------------- */
 
 .stage{
@@ -546,7 +657,10 @@ input[type=range]::-moz-range-thumb{
     gap:10px;
     padding:10px 12px 12px;
   }
-  .stage{flex:none;height:min(44vh,400px);}
+  .editor{gap:8px;}
+  /* 比原来矮，给下面的缩略图条让出空间 */
+  .stage{flex:none;height:min(36vh,320px);}
+  .thumb,.thumb-add{width:50px;height:50px;}
   .panel{
     width:auto;
     flex:1;

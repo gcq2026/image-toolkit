@@ -52,17 +52,18 @@ export async function readFile(file) {
   };
 }
 
-/** 打开系统文件选择框。 */
-export function openFilePicker(accept = 'image/*') {
+/** 打开系统文件选择框。multiple 为 true 时允许多选。 */
+export function openFilePicker({ accept = 'image/*', multiple = false } = {}) {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
+    input.multiple = multiple;
     input.style.display = 'none';
     input.addEventListener('change', () => {
-      const file = input.files && input.files[0];
+      const files = Array.from(input.files || []);
       input.remove();
-      resolve(file || null);
+      resolve(multiple ? files : files[0] || null);
     });
     // 用户取消时不会触发 change，靠 focus 兜底回收
     window.addEventListener(
@@ -75,18 +76,25 @@ export function openFilePicker(accept = 'image/*') {
   });
 }
 
+/** 从 FileList / DataTransfer 里挑出能处理的图片。 */
+function pickImages(list) {
+  return Array.from(list || []).filter(
+    (f) => (f.type || '').startsWith('image/') || isHeic(f)
+  );
+}
+
 /**
- * 给一个区域绑定「点击 / 拖拽 / 粘贴」三种上传方式。
+ * 给一个区域绑定「点击 / 拖拽 / 粘贴」三种上传方式，支持一次多张。
  * 返回解绑函数，工具切换时必须调用，否则粘贴事件会叠加。
  */
-export function attachImageInput({ zone, onFile, onError }) {
-  const handle = (file) => {
-    if (!file) return;
-    Promise.resolve(onFile(file)).catch((err) => onError?.(err));
+export function attachImageInput({ zone, onFiles, onError }) {
+  const handle = (files) => {
+    if (!files || !files.length) return;
+    Promise.resolve(onFiles(files)).catch((err) => onError?.(err));
   };
 
   const onClick = () => {
-    openFilePicker().then(handle);
+    openFilePicker({ multiple: true }).then((files) => handle(files));
   };
 
   const onDragOver = (e) => {
@@ -99,22 +107,22 @@ export function attachImageInput({ zone, onFile, onError }) {
   const onDrop = (e) => {
     e.preventDefault();
     zone.classList.remove('over');
-    const file = e.dataTransfer?.files?.[0];
-    if (file) handle(file);
+    handle(pickImages(e.dataTransfer?.files));
   };
 
   const onPaste = (e) => {
     const items = e.clipboardData?.items;
     if (!items) return;
+    const files = [];
     for (const item of items) {
       if (item.type.startsWith('image/')) {
         const file = item.getAsFile();
-        if (file) {
-          e.preventDefault();
-          handle(file);
-          return;
-        }
+        if (file) files.push(file);
       }
+    }
+    if (files.length) {
+      e.preventDefault();
+      handle(files);
     }
   };
 
