@@ -78,7 +78,7 @@ tests/
 | 服务器 | `101.43.93.64`（腾讯云轻量 · Ubuntu 26.04） |
 | 登录 | `ubuntu@101.43.93.64`，密钥 `~/.ssh/dev_server_ed25519` |
 | 站点目录 | `/var/www/image-toolkit` |
-| Nginx 配置 | `/etc/nginx/sites-available/image-toolkit` |
+| Nginx 配置 | `/etc/nginx/sites-available/image-toolkit`（仓库内副本：`deploy/nginx.conf`） |
 | 仓库 | https://github.com/gcq2026/image-toolkit |
 
 更新线上版本：
