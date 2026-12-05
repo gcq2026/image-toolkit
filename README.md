@@ -1,0 +1,79 @@
+# 图片工具集
+
+面向普通用户的纯本地图片处理工具。第一版包含两个模块：**按平台规格智能裁剪**、**压缩到指定体积**。
+
+图片全程在浏览器内处理，不上传任何服务器——这不是技术妥协，而是核心卖点。用户要处理的往往是身份证、合同、聊天记录这类不愿意外传的东西。
+
+## 本地运行
+
+必须通过 HTTP 打开，直接双击 `index.html` 会因 ES Module 的跨域限制而白屏。
+
+```bash
+# 任选其一
+python -m http.server 5173
+npx serve .
+```
+
+然后访问 http://127.0.0.1:5173
+
+## 测试
+
+```bash
+node tests/geometry.test.mjs   # 几何算法单元测试，零依赖
+node tests/e2e.mjs             # 真实浏览器端到端，需要先启动本地服务
+```
+
+`e2e.mjs` 依赖 `puppeteer-core` 和本机已安装的 Chrome/Edge，仅开发时使用，不进产物：
+
+```bash
+npm install puppeteer-core --no-save
+```
+
+## 目录结构
+
+```
+index.html            应用外壳（顶栏 + 路由容器）
+assets/styles.css     全部样式
+assets/favicon.svg
+src/main.js           hash 路由，负责挂载/销毁工具
+src/core/             共享内核，与具体工具无关
+  utils.js            格式化、下载、设备判断
+  geometry.js         裁剪几何：cover 缩放、偏移夹紧、锚点缩放（纯函数）
+  image-source.js     文件 / 拖拽 / 粘贴三种入口
+  renderer.js         变换绘制、导出渲染
+src/ui/toast.js
+src/tools/            每个工具一个文件，导出 createXxxTool()
+  crop.js
+  compress.js
+tests/
+```
+
+## 几个关键设计决策
+
+**不做构建。** 产物就是源码，`git pull` 之后 Nginx 指向目录即可生效。没有构建失败、没有 node_modules、没有版本漂移。代价是本地预览必须走 HTTP。
+
+**偏移量用归一化坐标。** `state.nx` 表示「图片中心偏离裁剪框中心多少个框宽」。好处是切换预览尺寸、切换导出分辨率、甚至切换比例时，构图自动保持一致，不需要任何单位换算。
+
+**先压画质，再降尺寸。** 顺序反了会得到一张糊得没法看的图。压缩模块先二分逼近画质（0.35–0.95，6 次迭代），画质到底仍超标才缩分辨率（每次 ×0.78，最多 6 轮）。
+
+**裁剪框不可拖动调整大小。** 比例由平台预设决定，用户只需要调整图片位置。放开自由裁剪，等于把最难的判断又还给了用户。
+
+## 加一个新工具
+
+1. 在 `src/tools/` 下新建文件，导出 `createXxxTool()`，返回 `{ root, destroy }`
+2. `destroy` 里必须解绑所有挂在 `window` 上的监听（尤其 `paste`），否则切页后会叠加触发
+3. 在 `src/main.js` 的 `ROUTES` 里注册
+4. 在 `index.html` 的 `.tabs` 里加一个入口
+
+共享逻辑优先放 `src/core/`，保持纯函数、不碰 DOM，这样能直接写单元测试。
+
+## 部署
+
+静态站点，Nginx 直接托管目录即可。构建产物不存在，不需要任何 CI 构建步骤。
+
+```nginx
+location / {
+    root /var/www/image-toolkit;
+    try_files $uri $uri/ /index.html;
+}
+```

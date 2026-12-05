@@ -1,0 +1,582 @@
+/* ============================================================
+   图片工具集 · 全局样式
+   ============================================================ */
+
+:root{
+  --bg:#f6f7f9;
+  --card:#ffffff;
+  --line:#e7eaef;
+  --line-strong:#d3d8e0;
+  --text:#1a1c21;
+  --sub:#7c828e;
+  --faint:#a8aeb9;
+  --brand:#ff2442;
+  --brand-dark:#e81b37;
+  --brand-soft:#fff1f3;
+  --ok:#12a45c;
+  --radius:16px;
+  --radius-sm:11px;
+  --shadow:0 1px 2px rgba(16,20,32,.04), 0 4px 16px rgba(16,20,32,.045);
+  --shadow-brand:0 8px 20px rgba(255,36,66,.28);
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+html,body{margin:0;padding:0;}
+
+body{
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+/* ---------------- 顶栏 ---------------- */
+
+.topbar{
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:20px;
+  padding:12px 22px;
+  background:rgba(255,255,255,.82);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+  position:relative;
+  z-index:10;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  text-decoration:none;
+  color:inherit;
+  flex:none;
+}
+
+.logo{
+  width:30px;height:30px;
+  border-radius:9px;
+  flex:none;
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,#ff5c76,#ff2442);
+  color:#fff;
+  font-weight:800;
+  font-size:14px;
+  letter-spacing:.02em;
+  box-shadow:0 3px 10px rgba(255,36,66,.3);
+}
+
+.brand-text{display:flex;flex-direction:column;line-height:1.25;}
+.brand-text b{font-size:14.5px;font-weight:700;letter-spacing:-.2px;}
+.brand-text i{font-size:11px;color:var(--faint);font-style:normal;}
+
+.tabs{
+  display:flex;
+  gap:2px;
+  margin-left:auto;
+  background:#eef0f4;
+  padding:3px;
+  border-radius:10px;
+}
+.tabs a{
+  padding:7px 15px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:600;
+  color:var(--sub);
+  text-decoration:none;
+  transition:.16s;
+  white-space:nowrap;
+}
+.tabs a:hover{color:var(--text);}
+.tabs a.on{
+  background:#fff;
+  color:var(--text);
+  box-shadow:0 1px 3px rgba(16,20,32,.1);
+}
+
+/* ---------------- 主工作区 ---------------- */
+
+#app{
+  flex:1;
+  min-height:0;
+  display:flex;
+}
+
+.workspace{
+  flex:1;
+  min-height:0;
+  display:flex;
+  gap:16px;
+  padding:16px 22px 20px;
+}
+
+/* ---------------- 画布舞台 ---------------- */
+
+.stage{
+  flex:1;
+  min-width:0;
+  position:relative;
+  border-radius:var(--radius);
+  overflow:hidden;
+  background:#dfe2e8;
+  box-shadow:inset 0 0 0 1px rgba(16,20,32,.05);
+  touch-action:none;
+}
+
+.stage canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  touch-action:none;
+  cursor:grab;
+}
+.stage canvas.dragging{cursor:grabbing;}
+
+/* ---------------- 压缩对比 ---------------- */
+
+.compare{
+  position:absolute;
+  inset:0;
+  display:flex;
+  gap:12px;
+  padding:14px;
+}
+.compare[hidden]{display:none;}
+
+.compare figure{
+  margin:0;
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.compare .ph{
+  flex:1;
+  min-height:0;
+  border-radius:12px;
+  background:#eef1f5 center/contain no-repeat;
+  box-shadow:inset 0 0 0 1px rgba(16,20,32,.06);
+}
+
+.compare figcaption{
+  font-size:11.5px;
+  color:var(--sub);
+  text-align:center;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ---------------- 上传区 ---------------- */
+.drop{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:13px;
+  padding:24px;
+  text-align:center;
+  background:#f0f2f6;
+  cursor:pointer;
+  transition:background .18s;
+}
+.drop[hidden]{display:none;}
+.drop.over{background:#e7f0ff;}
+
+.drop .icon{
+  width:62px;height:62px;
+  border-radius:19px;
+  background:#fff;
+  display:grid;place-items:center;
+  box-shadow:0 6px 20px rgba(20,25,40,.08);
+}
+.drop .icon svg{width:29px;height:29px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+
+.drop b{font-size:15px;font-weight:600;}
+.drop span{font-size:12.5px;color:var(--sub);line-height:1.7;max-width:340px;}
+.drop .cta{
+  margin-top:2px;
+  padding:9px 22px;
+  border-radius:999px;
+  background:var(--brand);
+  color:#fff;
+  font-size:13.5px;
+  font-weight:600;
+  box-shadow:var(--shadow-brand);
+}
+
+/* ---------------- 右侧面板 ---------------- */
+
+.panel{
+  width:320px;
+  flex:none;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding-bottom:2px;
+}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:#d5d8e0;border-radius:3px;}
+
+.card{
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:14px;
+  box-shadow:var(--shadow);
+  flex:none;
+}
+
+.card > h2{
+  font-size:11px;
+  font-weight:700;
+  color:var(--sub);
+  margin:0 0 10px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+
+/* ---------------- 比例选择 ---------------- */
+
+.ratios{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+}
+
+.ratio{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:9px 10px;
+  border-radius:var(--radius-sm);
+  border:1.5px solid var(--line);
+  background:#fff;
+  cursor:pointer;
+  transition:.15s;
+  text-align:left;
+  font-family:inherit;
+  color:inherit;
+}
+.ratio:hover{border-color:var(--line-strong);background:#fafbfc;}
+.ratio.on{border-color:var(--brand);background:var(--brand-soft);}
+
+.ratio .shape{
+  flex:none;
+  border:2px solid #a3aab8;
+  border-radius:3px;
+  background:#fff;
+}
+.ratio.on .shape{border-color:var(--brand);}
+
+.ratio .txt{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.ratio .txt b{font-size:12.5px;font-weight:600;white-space:nowrap;}
+.ratio .txt i{font-size:10.5px;color:var(--sub);font-style:normal;white-space:nowrap;}
+
+/* ---------------- 工具按钮 ---------------- */
+
+.tools{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+}
+
+.tool{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  padding:10px 4px;
+  border-radius:var(--radius-sm);
+  border:1.5px solid var(--line);
+  background:#fff;
+  cursor:pointer;
+  transition:.15s;
+  font-family:inherit;
+  color:inherit;
+}
+.tool:hover{border-color:var(--line-strong);background:#fafbfc;}
+.tool:active{transform:scale(.97);}
+.tool svg{width:18px;height:18px;stroke:#4b5261;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tool span{font-size:10.5px;color:var(--sub);}
+
+/* ---------------- 滑块行 ---------------- */
+
+.row{display:flex;align-items:center;gap:10px;}
+.row + .row{margin-top:12px;}
+.row > label{
+  font-size:12.5px;
+  color:var(--sub);
+  flex:none;
+  width:56px;
+}
+.row .val{
+  font-size:12px;
+  color:var(--text);
+  font-weight:600;
+  width:52px;
+  text-align:right;
+  flex:none;
+  font-variant-numeric:tabular-nums;
+}
+
+input[type=range]{
+  -webkit-appearance:none;
+  appearance:none;
+  flex:1;
+  height:3px;
+  border-radius:2px;
+  background:linear-gradient(to right,var(--brand) 0%,var(--brand) var(--p,30%),#e3e6ec var(--p,30%),#e3e6ec 100%);
+  outline:none;
+  min-width:0;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:16px;height:16px;
+  border-radius:50%;
+  background:#fff;
+  border:2px solid var(--brand);
+  box-shadow:0 1px 4px rgba(16,20,32,.18);
+  cursor:pointer;
+}
+input[type=range]::-moz-range-thumb{
+  width:13px;height:13px;
+  border-radius:50%;
+  background:#fff;
+  border:2px solid var(--brand);
+  cursor:pointer;
+}
+
+/* ---------------- 胶囊按钮组 ---------------- */
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;}
+
+.chip{
+  padding:6px 11px;
+  border-radius:8px;
+  border:1.5px solid var(--line);
+  background:#fff;
+  font-size:12px;
+  cursor:pointer;
+  font-family:inherit;
+  color:inherit;
+  transition:.15s;
+  white-space:nowrap;
+}
+.chip:hover{border-color:var(--line-strong);}
+.chip.on{
+  border-color:var(--brand);
+  background:var(--brand-soft);
+  color:var(--brand);
+  font-weight:600;
+}
+
+/* 四个尺寸选项均分一行，避免换行后视觉散掉 */
+.size-chips{
+  flex:1;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:5px;
+}
+.size-chips .chip{
+  padding:6px 0;
+  text-align:center;
+}
+
+/* 需要严格排成一行的选项组，统一用 grid 均分 */
+.chips-grid{
+  flex:1;
+  display:grid;
+  gap:5px;
+}
+.chips-grid .chip{
+  padding:6px 0;
+  text-align:center;
+  min-width:0;
+}
+
+/* ---------------- 输入框 ---------------- */
+
+.field{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 12px;
+  border-radius:var(--radius-sm);
+  border:1.5px solid var(--line);
+  background:#fff;
+  transition:.15s;
+}
+.field:focus-within{border-color:var(--brand);}
+.field input{
+  flex:1;
+  min-width:0;
+  border:none;
+  outline:none;
+  font-family:inherit;
+  font-size:14px;
+  font-weight:600;
+  color:var(--text);
+  background:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.field .unit{font-size:12px;color:var(--sub);flex:none;}
+
+/* ---------------- 按钮 ---------------- */
+
+.btn-primary{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:13px;
+  background:var(--brand);
+  color:#fff;
+  font-size:15px;
+  font-weight:700;
+  font-family:inherit;
+  cursor:pointer;
+  letter-spacing:.02em;
+  box-shadow:var(--shadow-brand);
+  transition:.15s;
+}
+.btn-primary:hover{background:var(--brand-dark);}
+.btn-primary:active{transform:scale(.985);}
+.btn-primary:disabled{
+  background:#d9dce3;
+  box-shadow:none;
+  color:#fff;
+  cursor:not-allowed;
+  transform:none;
+}
+
+.btn-ghost{
+  width:100%;
+  padding:11px;
+  border:1.5px solid var(--line);
+  border-radius:var(--radius-sm);
+  background:#fff;
+  color:var(--text);
+  font-size:13px;
+  font-weight:600;
+  font-family:inherit;
+  cursor:pointer;
+  transition:.15s;
+}
+.btn-ghost:hover{border-color:var(--line-strong);background:#fafbfc;}
+
+/* ---------------- 数据行 ---------------- */
+
+.stats{display:flex;flex-direction:column;gap:9px;}
+
+.stat{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12.5px;
+}
+.stat .k{color:var(--sub);flex:none;}
+.stat .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;}
+.stat .v.good{color:var(--ok);}
+.stat .v.warn{color:var(--brand);}
+
+/* ---------------- 提示 ---------------- */
+
+.hint{
+  font-size:11.5px;
+  color:var(--sub);
+  line-height:1.65;
+  margin:0;
+}
+.hint strong{color:var(--text);font-weight:600;}
+.hint kbd{
+  background:#eef0f4;
+  border-radius:4px;
+  padding:1px 5px;
+  font-size:10.5px;
+  font-family:inherit;
+  color:#5b6270;
+}
+
+/* ---------------- Toast ---------------- */
+
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:32px;
+  transform:translate(-50%,18px);
+  background:rgba(26,28,33,.93);
+  color:#fff;
+  font-size:13px;
+  padding:10px 20px;
+  border-radius:999px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .22s, transform .22s;
+  z-index:99;
+  backdrop-filter:blur(8px);
+  max-width:82vw;
+  text-align:center;
+  line-height:1.5;
+}
+.toast.on{opacity:1;transform:translate(-50%,0);}
+
+/* ---------------- 移动端 ---------------- */
+
+@media (max-width:860px){
+  .topbar{padding:10px 14px;gap:12px;}
+  .brand-text i{display:none;}
+  .tabs a{padding:7px 13px;font-size:12.5px;}
+
+  .workspace{
+    flex-direction:column;
+    gap:10px;
+    padding:10px 12px 12px;
+  }
+  .stage{flex:none;height:min(44vh,400px);}
+  .panel{
+    width:auto;
+    flex:1;
+    min-height:0;
+    gap:9px;
+  }
+  .card{padding:12px;}
+
+  .ratios{grid-template-columns:repeat(3,1fr);gap:6px;}
+  .ratio{
+    flex-direction:column;
+    align-items:center;
+    gap:5px;
+    padding:9px 4px;
+    text-align:center;
+  }
+  /* 图标在窄屏里按比例放大一点，否则 3:4 和 9:16 几乎看不出差别 */
+  .ratio .shape{transform:scale(1.25);}
+  .ratio .txt b{font-size:11.5px;}
+  .ratio .txt i{display:none;}
+
+  .btn-primary{padding:13px;}
+}
+
+@media (max-width:400px){
+  .ratios{gap:5px;}
+  .ratio{padding:8px 3px;}
+  .ratio .txt b{font-size:11px;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important;}
+}
