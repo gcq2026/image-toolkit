@@ -363,7 +363,7 @@ export function createCompressTool() {
           return `<button class="${cls}" data-i="${i}" title="${it.error || it.name}">
             ${inner}<i>${i + 1}</i>
             ${tag ? `<s>${tag}</s>` : ''}
-            ${i === current && items.length > 1 ? '<b data-del>×</b>' : ''}
+            ${i === current ? '<b data-del>×</b>' : ''}
           </button>`;
         })
         .join('') + '<button class="thumb-add" data-add aria-label="添加图片">+</button>';
@@ -477,6 +477,7 @@ export function createCompressTool() {
     }
     renderThumbs();
     view.drop.hidden = true;
+    if (added.length > 1) toast(`已选择 ${added.length} 张，正在解码…`);
 
     for (const item of added) {
       try {
@@ -543,7 +544,6 @@ export function createCompressTool() {
   view.thumbs.addEventListener('click', async (e) => {
     if (e.target.closest('[data-del]')) {
       e.stopPropagation();
-      if (items.length <= 1) return;
       items.splice(current, 1);
       if (!items.length) {
         current = -1;

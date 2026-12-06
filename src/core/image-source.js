@@ -52,26 +52,41 @@ export async function readFile(file) {
   };
 }
 
-/** 打开系统文件选择框。multiple 为 true 时允许多选。 */
+/**
+ * 打开系统文件选择框。multiple 为 true 时允许多选。
+ *
+ * 坑：iOS Safari 上「动态创建 + display:none」的 file input 不可靠，
+ * 多选会被系统当成单选，用户明明选了几张，change 里只有一个文件。
+ * 所以这里预置一个稳定的 input 在 DOM 里，用离屏定位代替 display:none，
+ * 并且每次打开前清空 value —— 否则重复选同一个文件不会触发 change。
+ */
+let pickerInput = null;
+
+function getPickerInput() {
+  if (pickerInput?.isConnected) return pickerInput;
+  pickerInput = document.createElement('input');
+  pickerInput.type = 'file';
+  pickerInput.id = 'global-file-picker';
+  // 不能用 display:none：iOS Safari 不会打开选择器，或者打开但只给一张
+  pickerInput.style.cssText =
+    'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  document.body.appendChild(pickerInput);
+  return pickerInput;
+}
+
 export function openFilePicker({ accept = 'image/*', multiple = false } = {}) {
+  const input = getPickerInput();
+  input.accept = accept;
+  input.multiple = multiple;
+  input.value = '';
+
   return new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = accept;
-    input.multiple = multiple;
-    input.style.display = 'none';
-    input.addEventListener('change', () => {
+    const onChange = () => {
+      input.removeEventListener('change', onChange);
       const files = Array.from(input.files || []);
-      input.remove();
       resolve(multiple ? files : files[0] || null);
-    });
-    // 用户取消时不会触发 change，靠 focus 兜底回收
-    window.addEventListener(
-      'focus',
-      () => setTimeout(() => input.remove(), 1000),
-      { once: true }
-    );
-    document.body.appendChild(input);
+    };
+    input.addEventListener('change', onChange);
     input.click();
   });
 }

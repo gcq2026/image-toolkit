@@ -200,17 +200,20 @@ body{
 
 .thumb b{
   position:absolute;
-  right:-2px;
-  top:-2px;
-  width:16px;
-  height:16px;
+  /* 原来 right/top 是 -2px，被 .thumb 的 overflow:hidden 裁掉一角，
+     16px 的可见热区手指根本点不准。挪进框内并放大到 22px。 */
+  right:2px;
+  top:2px;
+  width:22px;
+  height:22px;
   border-radius:50%;
-  background:#1a1c21;
+  background:rgba(16,20,32,.82);
   color:#fff;
-  font-size:11px;
+  font-size:14px;
   line-height:1;
   display:grid;
   place-items:center;
+  z-index:2;
 }
 .thumb b:hover{background:var(--brand);}
 

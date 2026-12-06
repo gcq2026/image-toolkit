@@ -467,7 +467,7 @@ export function createCropTool() {
             : `<span class="ph">${it.error ? '!' : '…'}</span>`;
           return `<button class="${cls}" data-i="${i}" title="${it.error || it.name}">
             ${inner}<i>${i + 1}</i>
-            ${i === current && items.length > 1 ? '<b data-del>×</b>' : ''}
+            ${i === current ? '<b data-del>×</b>' : ''}
           </button>`;
         })
         .join('') + '<button class="thumb-add" data-add aria-label="添加图片">+</button>';
@@ -494,6 +494,9 @@ export function createCropTool() {
     renderThumbs();
     view.drop.hidden = true;
     updateOutputInfo();
+    // 让用户看清系统到底交给了浏览器几张。
+    // 手机上如果这里显示 1，说明是文件选择器只给了一张，不是界面漏显示。
+    if (added.length > 1) toast(`已选择 ${added.length} 张，正在解码…`);
 
     // 逐张解码，避免同时占用多份原图内存
     for (const item of added) {
@@ -604,7 +607,6 @@ export function createCropTool() {
   view.thumbs.addEventListener('click', async (e) => {
     if (e.target.closest('[data-del]')) {
       e.stopPropagation();
-      if (items.length <= 1) return;
       items.splice(current, 1);
       if (!items.length) {
         current = -1;

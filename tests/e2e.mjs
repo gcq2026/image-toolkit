@@ -518,6 +518,79 @@ async function main() {
 
   await page.screenshot({ path: path.join(TMP, 'presets.png') });
 
+  /* ---------- 单张删除 + 文件选择器 ---------- */
+
+  console.log('\n删除与文件选择器');
+  await page.goto(`${BASE}/#/crop`, { waitUntil: 'networkidle0' });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-drop]');
+
+  const chooserDel = page.waitForFileChooser();
+  await page.click('[data-drop]');
+  (await chooserDel).accept([imgA]);
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-thumbs] .thumb .ph').length === 0,
+    { timeout: 30000 }
+  );
+
+  const picker = await page.evaluate(() => {
+    const el = document.querySelector('#global-file-picker');
+    if (!el) return null;
+    return {
+      multiple: el.multiple,
+      display: getComputedStyle(el).display,
+      connected: el.isConnected,
+    };
+  });
+  check('文件选择器预置在 DOM 里', Boolean(picker?.connected), JSON.stringify(picker));
+  check('文件选择器允许多选', picker?.multiple === true, JSON.stringify(picker));
+  // display:none 的 file input 在 iOS Safari 上多选会退化成单选
+  check('文件选择器不是 display:none', picker?.display !== 'none', picker?.display);
+
+  const thumbCount1 = await page.$$eval('[data-thumbs] .thumb', (els) => els.length);
+  check('单张时有一个缩略图', thumbCount1 === 1, `实际 ${thumbCount1}`);
+
+  const delVisible = await page.$eval('[data-thumbs] .thumb b', (el) => {
+    const r = el.getBoundingClientRect();
+    return { w: r.width, h: r.height, visible: getComputedStyle(el).display !== 'none' };
+  });
+  check('单张时也显示删除按钮', delVisible.visible, JSON.stringify(delVisible));
+  check('删除按钮热区够手指点', delVisible.w >= 20 && delVisible.h >= 20, JSON.stringify(delVisible));
+
+  await page.click('[data-thumbs] .thumb b');
+  await new Promise((r) => setTimeout(r, 300));
+  const afterDelete = await page.evaluate(() => ({
+    thumbs: document.querySelectorAll('[data-thumbs] .thumb').length,
+    dropVisible: !document.querySelector('[data-drop]').hidden,
+    downloadDisabled: document.querySelector('[data-download]').disabled,
+  }));
+  check('删掉唯一一张后缩略图清空', afterDelete.thumbs === 0, JSON.stringify(afterDelete));
+  check('删空后回到上传态', afterDelete.dropVisible, JSON.stringify(afterDelete));
+  check('删空后下载按钮禁用', afterDelete.downloadDisabled, JSON.stringify(afterDelete));
+
+  /* 压缩模块也必须能删掉唯一一张 */
+
+  await page.goto(`${BASE}/#/compress`, { waitUntil: 'networkidle0' });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-drop]');
+  const chooserDel2 = page.waitForFileChooser();
+  await page.click('[data-drop]');
+  (await chooserDel2).accept([imgA]);
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-thumbs] .thumb .ph').length === 0,
+    { timeout: 30000 }
+  );
+  // 压缩模块会在压缩完成后反复重建缩略图 DOM，puppeteer 的 click 会撞上
+  // 「Node is detached from document」。用 DOM 直接触发，测的是逻辑不是命中判定。
+  await page.evaluate(() => document.querySelector('[data-thumbs] .thumb b').click());
+  await new Promise((r) => setTimeout(r, 300));
+  const compressDeleted = await page.evaluate(() => ({
+    thumbs: document.querySelectorAll('[data-thumbs] .thumb').length,
+    dropVisible: !document.querySelector('[data-drop]').hidden,
+  }));
+  check('压缩模块也能删掉唯一一张', compressDeleted.thumbs === 0, JSON.stringify(compressDeleted));
+  check('压缩模块删空后回到上传态', compressDeleted.dropVisible, JSON.stringify(compressDeleted));
+
   /* ---------- iOS 保存路径 ---------- */
 
   console.log('\niOS 保存面板');
