@@ -16,7 +16,7 @@ set -euo pipefail
 SSH_HOST="${SSH_HOST:-ubuntu@101.43.93.64}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/dev_server_ed25519}"
 SITE_DIR="${SITE_DIR:-/var/www/image-toolkit}"
-URL_PATH="${URL_PATH:-/image-toolkit/}"
+URL_PATH="${URL_PATH:-/it/}"
 LOCAL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "→ 上传 ${LOCAL_DIR} → ${SSH_HOST}:${SITE_DIR}"
@@ -41,6 +41,10 @@ tar czf - -C "$LOCAL_DIR" \
   # 属主保持 root，靠权限位让 nginx 可读
   sudo chown -R root:root ${SITE_DIR}
   sudo chmod -R a+rX ${SITE_DIR}
+
+  # /it/ 是短路径，和 /image-toolkit/ 指向同一份文件。
+  # 客户端一旦缓存过静态资源，换 URL 前缀是唯一不用用户手动清缓存的绕过方式。
+  sudo ln -sfn ${SITE_DIR} /var/www/it
 
   # nginx 配置也进仓库，避免线上手改之后和仓库漂移。
   # 先备份：万一新配置校验不过，还能原样退回去，站点不至于挂掉。

@@ -423,7 +423,12 @@ async function main() {
     // 样式真的生效了才说明相对路径在子路径下没断
     cardRadius: getComputedStyle(document.querySelector('.card')).borderRadius,
   }));
-  check('页面挂在 /image-toolkit/ 子路径下', pathInfo.pathname === '/image-toolkit/', pathInfo.pathname);
+  // 两个路径指向同一份文件：/image-toolkit/ 是原始路径，/it/ 是绕开旧缓存的短路径
+  check(
+    '页面挂在预期的子路径下',
+    ['/image-toolkit/', '/it/'].includes(pathInfo.pathname),
+    pathInfo.pathname
+  );
   check('子路径下样式表正常加载', pathInfo.cardRadius !== '0px', pathInfo.cardRadius);
 
   const presetCount = await page.$$eval('.ratio', (els) => els.length);
