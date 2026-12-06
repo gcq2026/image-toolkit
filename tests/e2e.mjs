@@ -3,7 +3,11 @@
  * 覆盖单张与批量两条路径，批量导出要校验 zip 能被标准解压工具正常读取。
  *
  *   node tests/e2e.mjs
- *   BASE_URL=http://101.43.93.64 node tests/e2e.mjs   # 测线上
+ *   BASE_URL=http://101.43.93.64/image-toolkit node tests/e2e.mjs   # 测线上
+ *
+ * 注意 BASE 带 /image-toolkit 前缀：站点挂在子路径下，
+ * 用根路径测等于没测到真实部署形态。本地起服务也要用父目录做根：
+ *   cd .. && python -m http.server 5173
  */
 
 import fs from 'node:fs';
@@ -17,7 +21,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const TMP = path.join(ROOT, '.tmp-e2e');
 const DOWNLOADS = path.join(TMP, 'downloads');
-const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173';
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:5173/image-toolkit';
 
 const CHROME_CANDIDATES = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -403,6 +407,117 @@ async function main() {
   });
   check('移动端缩略图条可见', thumbsVisible);
 
+  /* ---------- 子路径 + 预设模型 ---------- */
+
+  console.log('\n子路径与预设');
+  await page.setUserAgent(
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  );
+  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  await page.goto(`${BASE}/#/crop`, { waitUntil: 'networkidle0' });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-drop]');
+
+  const pathInfo = await page.evaluate(() => ({
+    pathname: location.pathname,
+    // 样式真的生效了才说明相对路径在子路径下没断
+    cardRadius: getComputedStyle(document.querySelector('.card')).borderRadius,
+  }));
+  check('页面挂在 /image-toolkit/ 子路径下', pathInfo.pathname === '/image-toolkit/', pathInfo.pathname);
+  check('子路径下样式表正常加载', pathInfo.cardRadius !== '0px', pathInfo.cardRadius);
+
+  const presetCount = await page.$$eval('.ratio', (els) => els.length);
+  check('预设共 7 个', presetCount === 7, `实际 ${presetCount}`);
+
+  const chooser7 = page.waitForFileChooser();
+  await page.click('[data-drop]');
+  (await chooser7).accept([imgA]);
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-thumbs] .thumb .ph').length === 0,
+    { timeout: 30000 }
+  );
+
+  const readOut = () => page.$eval('[data-out-size]', (el) => el.textContent.trim());
+  const readTip = () => page.$eval('[data-preset-tip]', (el) => el.textContent.trim());
+
+  check('默认小红书标准档 = 1080×1440', (await readOut()) === '1080 × 1440', await readOut());
+
+  await page.click('[data-id="moments"]');
+  await new Promise((r) => setTimeout(r, 200));
+  check('朋友圈 = 1080×1080', (await readOut()) === '1080 × 1080', await readOut());
+  check(
+    '朋友圈提示说明单张不用裁',
+    (await readTip()).includes('2 张以上'),
+    await readTip()
+  );
+
+  await page.click('[data-id="channels"]');
+  await new Promise((r) => setTimeout(r, 200));
+  check('视频号 = 1080×1260（6:7 全屏上限）', (await readOut()) === '1080 × 1260', await readOut());
+  check('视频号提示写明 6:7', (await readTip()).includes('6:7'), await readTip());
+
+  await page.click('[data-size-id="2x"]');
+  await new Promise((r) => setTimeout(r, 200));
+  check('高清档是标准的两倍', (await readOut()) === '2160 × 2520', await readOut());
+
+  await page.click('[data-size-id="std"]');
+  await new Promise((r) => setTimeout(r, 200));
+
+  /* 重置：旋转 + 缩放之后必须能一键回到初始 */
+
+  await page.click('[data-act="rotate"]');
+  await page.evaluate(() => {
+    const z = document.querySelector('[data-zoom]');
+    z.value = '200';
+    z.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const zoomBefore = await page.$eval('[data-zoom]', (el) => el.value);
+  check('旋转缩放后滑杆是 200', zoomBefore === '200', zoomBefore);
+
+  await page.click('[data-act="reset"]');
+  await new Promise((r) => setTimeout(r, 200));
+  const zoomAfter = await page.$eval('[data-zoom]', (el) => el.value);
+  check('重置把缩放拉回 100', zoomAfter === '100', zoomAfter);
+
+  /* 底色：透明只对 PNG 有意义 */
+
+  const noneVisibleJpg = await page.$eval(
+    '[data-bg-id="none"]',
+    (el) => getComputedStyle(el).display !== 'none'
+  );
+  check('JPG 下不显示透明选项', !noneVisibleJpg);
+
+  await page.click('[data-fmt="png"]');
+  await new Promise((r) => setTimeout(r, 200));
+  const noneVisiblePng = await page.$eval(
+    '[data-bg-id="none"]',
+    (el) => getComputedStyle(el).display !== 'none'
+  );
+  check('PNG 下出现透明选项', noneVisiblePng);
+
+  await page.click('[data-bg-id="none"]');
+  await new Promise((r) => setTimeout(r, 150));
+  await page.click('[data-fmt="jpeg"]');
+  await new Promise((r) => setTimeout(r, 200));
+  const bgBackToWhite = await page.$eval(
+    '[data-bg-id="white"]',
+    (el) => el.classList.contains('on')
+  );
+  check('切回 JPG 时透明被强制改回白底', bgBackToWhite);
+
+  /* 记住上次设置：刷新后仍停在视频号 + 标准档 */
+
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-drop]');
+  const restored = await page.evaluate(() => ({
+    preset: document.querySelector('.ratio.on')?.dataset.id,
+    size: document.querySelector('[data-size-id].on')?.dataset.sizeId,
+  }));
+  check('刷新后记住上次选的预设', restored.preset === 'channels', String(restored.preset));
+  check('刷新后记住尺寸档位', restored.size === 'std', String(restored.size));
+
+  await page.screenshot({ path: path.join(TMP, 'presets.png') });
+
   /* ---------- iOS 保存路径 ---------- */
 
   console.log('\niOS 保存面板');
@@ -535,13 +650,15 @@ async function main() {
 
   console.log('\nHEIC 解码');
   const heic = await page.evaluate(async () => {
-    const mod = await import('/src/core/heic.js');
-    const utils = await import('/src/core/utils.js');
+    // 用页面 URL 解析相对路径，这样挂在 /image-toolkit/ 下也能找到模块
+    const at = (p) => new URL(p, location.href).href;
+    const mod = await import(at('src/core/heic.js'));
+    const utils = await import(at('src/core/utils.js'));
 
     let apiReady = false;
     let apiError = '';
     try {
-      const lib = await import('/src/vendor/libheif.js');
+      const lib = await import(at('src/vendor/libheif.js'));
       const inst = lib.default();
       if (inst.ready && typeof inst.ready.then === 'function') await inst.ready;
       else if (!inst.calledRun) {

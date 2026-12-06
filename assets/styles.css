@@ -364,7 +364,7 @@ body{
 
 .ratios{
   display:grid;
-  grid-template-columns:1fr 1fr;
+  grid-template-columns:repeat(3,1fr);
   gap:7px;
 }
 
@@ -395,13 +395,24 @@ body{
 
 .ratio .txt{display:flex;flex-direction:column;gap:1px;min-width:0;}
 .ratio .txt b{font-size:12.5px;font-weight:600;white-space:nowrap;}
-.ratio .txt i{font-size:10.5px;color:var(--sub);font-style:normal;white-space:nowrap;}
+
+/* 选中预设后给一句提醒，说明这个尺寸为什么是这个值。
+   桌面手机都显示——朋友圈那条「单张不用裁」如果只在桌面出现，等于没写。 */
+.preset-tip{
+  margin:9px 0 0;
+  padding:8px 10px;
+  border-radius:var(--radius-sm);
+  background:#f7f8fa;
+  color:var(--sub);
+  font-size:11.5px;
+  line-height:1.5;
+}
 
 /* ---------------- 工具按钮 ---------------- */
 
 .tools{
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(5,1fr);
   gap:7px;
 }
 
@@ -499,10 +510,22 @@ input[type=range]::-moz-range-thumb{
 .size-chips{
   flex:1;
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(3,1fr);
   gap:5px;
 }
 .size-chips .chip{
+  padding:6px 0;
+  text-align:center;
+}
+
+/* 选项数会变（底色在 JPG 下只有 2 个），用 flex 均分才能自适应 */
+.chips-3{
+  flex:1;
+  display:flex;
+  gap:5px;
+}
+.chips-3 .chip{
+  flex:1;
   padding:6px 0;
   text-align:center;
 }
@@ -785,7 +808,6 @@ input[type=range]::-moz-range-thumb{
   /* 图标在窄屏里按比例放大一点，否则 3:4 和 9:16 几乎看不出差别 */
   .ratio .shape{transform:scale(1.25);}
   .ratio .txt b{font-size:11.5px;}
-  .ratio .txt i{display:none;}
 
   .btn-primary{padding:13px;}
 }

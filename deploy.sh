@@ -4,16 +4,19 @@
 #
 # 为什么不用服务器 git pull：
 # 这台服务器在国内，拉 GitHub 经常卡在 GnuTLS recv error，
-# 一等就是几分钟还不一定成功。文件总共才 100KB 左右，直传快且稳。
+# 一等就是几分钟还不一定成功。文件总共才 2MB 左右，直传快且稳。
 #
 # 用法：./deploy.sh
 # 依赖：本地有 ~/.ssh/dev_server_ed25519 私钥，服务器已配好 nginx 站点。
+#
+# 站点挂在子路径 /image-toolkit/ 下，根路径留给以后的其他项目。
 
 set -euo pipefail
 
 SSH_HOST="${SSH_HOST:-ubuntu@101.43.93.64}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/dev_server_ed25519}"
 SITE_DIR="${SITE_DIR:-/var/www/image-toolkit}"
+URL_PATH="${URL_PATH:-/image-toolkit/}"
 LOCAL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "→ 上传 ${LOCAL_DIR} → ${SSH_HOST}:${SITE_DIR}"
@@ -22,6 +25,7 @@ tar czf - -C "$LOCAL_DIR" \
   --exclude=node_modules \
   --exclude=.git \
   --exclude=.tmp-e2e \
+  --exclude=.tmp-shot.mjs \
   --exclude=.DS_Store \
   . | ssh -i "$SSH_KEY" -o BatchMode=yes "$SSH_HOST" "
   set -e
@@ -37,8 +41,25 @@ tar czf - -C "$LOCAL_DIR" \
   # 属主保持 root，靠权限位让 nginx 可读
   sudo chown -R root:root ${SITE_DIR}
   sudo chmod -R a+rX ${SITE_DIR}
-  sudo systemctl reload nginx
+
+  # nginx 配置也进仓库，避免线上手改之后和仓库漂移。
+  # 先备份：万一新配置校验不过，还能原样退回去，站点不至于挂掉。
+  sudo cp -f /etc/nginx/sites-available/image-toolkit \
+             /etc/nginx/sites-available/image-toolkit.bak 2>/dev/null || true
+  sudo cp -f ${SITE_DIR}/deploy/nginx.conf /etc/nginx/sites-available/image-toolkit
+  sudo ln -sf /etc/nginx/sites-available/image-toolkit /etc/nginx/sites-enabled/image-toolkit
+
+  if sudo nginx -t >/dev/null 2>&1; then
+    sudo systemctl reload nginx
+  else
+    sudo cp -f /etc/nginx/sites-available/image-toolkit.bak \
+               /etc/nginx/sites-available/image-toolkit
+    echo '! nginx 配置校验失败，已回滚，站点保持原状'
+    sudo nginx -t || true
+    exit 1
+  fi
+
   echo \"→ 已部署 \$(find ${SITE_DIR} -type f | wc -l) 个文件\"
 "
 
-echo "→ 完成：http://101.43.93.64/"
+echo "→ 完成：http://101.43.93.64${URL_PATH}"
